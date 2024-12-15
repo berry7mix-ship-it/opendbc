@@ -29,6 +29,7 @@ class CarInterface(CarInterfaceBase):
     if ret.flags & HyundaiFlags.CANFD:
       # Shared configuration for CAN-FD cars
 
+<<<<<<< HEAD
       # "LKA steering" if LKAS or LKAS_ALT messages are seen coming from the camera.
       # Generally means our LKAS message is forwarded to another ECU (commonly ADAS ECU)
       # that finally retransmits our steering command in LFA or LFA_ALT to the MDPS.
@@ -45,8 +46,7 @@ class CarInterface(CarInterfaceBase):
       if 0x1ba in fingerprint[CAN.ECAN]:
         ret.flags |= HyundaiFlags.HAS_BSM.value
 
-      # Check if the car is hybrid. Only HEV/PHEV cars have 0xFA on E-CAN.
-      if 0xFA in fingerprint[CAN.ECAN]:
+      if 0x105 in fingerprint[CAN.ECAN] and not ret.flags & HyundaiFlags.ICE:
         ret.flags |= HyundaiFlags.HYBRID.value
 
       if lka_steering:
@@ -152,6 +152,9 @@ class CarInterface(CarInterfaceBase):
     # TODO: Optima Hybrid 2017 uses a different SCC12 checksum
     if candidate in (CAR.KIA_OPTIMA_H,):
       ret.dashcamOnly = True
+
+    #print(ret.flags)
+    #print(ret.safetyConfigs)
 
     return ret
 
