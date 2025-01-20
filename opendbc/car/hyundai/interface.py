@@ -28,8 +28,6 @@ class CarInterface(CarInterfaceBase):
 
     if ret.flags & HyundaiFlags.CANFD:
       # Shared configuration for CAN-FD cars
-
-<<<<<<< HEAD
       # "LKA steering" if LKAS or LKAS_ALT messages are seen coming from the camera.
       # Generally means our LKAS message is forwarded to another ECU (commonly ADAS ECU)
       # that finally retransmits our steering command in LFA or LFA_ALT to the MDPS.

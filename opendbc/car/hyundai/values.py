@@ -150,6 +150,7 @@ class HyundaiFlags(IntFlag):
   HAS_BSM = 2 ** 27  # blind spot monitoring
   # Some new ICE have corrupt HYBRID messages and need this to override the HYBRID dynamic flag.
   ICE = 2 ** 28
+  CCNC = 2 ** 29
 
 
 @dataclass
@@ -561,7 +562,7 @@ class CAR(Platforms):
       HyundaiCarDocs("Kia Carnival (China only) 2023", car_parts=CarParts.common([CarHarness.hyundai_k])),
     ],
     CarSpecs(mass=2087, wheelbase=3.09, steerRatio=14.23),
-    flags=HyundaiFlags.RADAR_SCC | HyundaiFlags.ICE,
+    flags=HyundaiFlags.RADAR_SCC,
   )
   KIA_CARNIVAL_2025 = HyundaiCanFDPlatformConfig(
     [
@@ -569,13 +570,15 @@ class CAR(Platforms):
       HyundaiCarDocs("Kia Carnival (with HDA II) 2025", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
     ],
     CarSpecs(mass=2087, wheelbase=3.09, steerRatio=14.23),
-    flags=HyundaiFlags.ICE,
+    flags=HyundaiFlags.ICE | HyundaiFlags.CCNC,
   )
   KIA_CARNIVAL_HEV_4TH_GEN = HyundaiCanFDPlatformConfig(
     [
+      HyundaiCarDocs("Kia Carnival Hybrid 2025", car_parts=CarParts.common([CarHarness.hyundai_k])),
       HyundaiCarDocs("Kia Carnival Hybrid (with HDA II) 2025", "Highway Driving Assist II", car_parts=CarParts.common([CarHarness.hyundai_q])),
     ],
     CarSpecs(mass=2253, wheelbase=3.09, steerRatio=14.23),
+    flags=HyundaiFlags.CCNC,
   )
 
   # Genesis
