@@ -153,9 +153,6 @@ class CarInterface(CarInterfaceBase):
     if candidate in (CAR.KIA_OPTIMA_H,):
       ret.dashcamOnly = True
 
-    #print(ret.flags)
-    #print(ret.safetyConfigs)
-
     return ret
 
   @staticmethod
