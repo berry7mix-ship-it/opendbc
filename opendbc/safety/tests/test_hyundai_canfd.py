@@ -126,31 +126,26 @@ class TestHyundaiCanfdLFASteering(TestHyundaiCanfdLFASteeringBase):
 
 class TestHyundaiCanfdLFASteeringAltButtonsBase(TestHyundaiCanfdLFASteeringBase):
 
+  TX_MSGS = [[0x12A, 0], [0x1A0, 1], [0x1AA, 2], [0x1E0, 0]]
   EXTRA_SAFETY_PARAM: int
 
   @property
   def SAFETY_PARAM(self):
     return HyundaiSafetyFlags.CANFD_ALT_BUTTONS | self.EXTRA_SAFETY_PARAM
 
-  def _button_msg(self, buttons, main_button=0, bus=1):
+  def _button_msg(self, buttons, main_button=0, bus=None):
     values = {
       "CRUISE_BUTTONS": buttons,
       "ADAPTIVE_CRUISE_MAIN_BTN": main_button,
     }
-    return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", self.PT_BUS, values)
+    return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", self.PT_BUS if bus is None else bus, values)
 
   def _acc_cancel_msg(self, cancel, accel_raw=0, accel_val=0):
     values = {"ACCMode": 4 if cancel else 0, "aReqRaw": accel_raw, "aReqValue": accel_val}
     return self.packer.make_can_msg_safety("SCC_CONTROL", self.PT_BUS, values)
 
   def test_button_sends(self):
-    """
-      No button send allowed with alt buttons.
-    """
-    for enabled in (True, False):
-      for btn in range(8):
-        self.safety.set_controls_allowed(enabled)
-        self.assertFalse(self._tx(self._button_msg(btn)))
+    super().test_button_sends()
 
   def test_acc_cancel(self):
     # FIXME: the CANFD_ALT_BUTTONS cars are the only ones that use SCC_CONTROL to cancel, why can't we use buttons?
@@ -167,6 +162,23 @@ class TestHyundaiCanfdLFASteeringAltButtons(TestHyundaiCanfdLFASteeringAltButton
   pass
 
 
+class TestHyundaiCanfdCCNC(TestHyundaiCanfdLFASteeringBase):
+  SAFETY_PARAM = HyundaiSafetyFlags.CCNC | HyundaiSafetyFlags.CAMERA_SCC
+  TX_MSGS = TestHyundaiCanfdLFASteeringBase.TX_MSGS + [[0x161, 0], [0x162, 0]]
+
+  def test_ccnc_messages_allowed(self):
+    self.assertTrue(self._tx(self.packer.make_can_msg_safety("CCNC_0x161", 0, {})))
+    self.assertTrue(self._tx(self.packer.make_can_msg_safety("CCNC_0x162", 0, {})))
+
+
+class TestHyundaiCanfdCCNCBlocked(TestHyundaiCanfdLFASteeringBase):
+  SAFETY_PARAM = HyundaiSafetyFlags.CAMERA_SCC
+
+  def test_ccnc_messages_blocked(self):
+    self.assertFalse(self._tx(self.packer.make_can_msg_safety("CCNC_0x161", 0, {})))
+    self.assertFalse(self._tx(self.packer.make_can_msg_safety("CCNC_0x162", 0, {})))
+
+
 class TestHyundaiCanfdLKASteeringEV(TestHyundaiCanfdBase):
 
   SAFETY_PARAM = HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.EV_GAS
@@ -179,6 +191,18 @@ class TestHyundaiCanfdLKASteeringEV(TestHyundaiCanfdBase):
   SCC_BUS = 1
   STEER_MSG = "LKAS"
   GAS_MSG = ("ACCELERATOR", "ACCELERATOR_PEDAL")
+
+
+class TestHyundaiCanfdLKASteeringAltButtonsEV(TestHyundaiCanfdLKASteeringEV):
+  SAFETY_PARAM = HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.EV_GAS | HyundaiSafetyFlags.CANFD_ALT_BUTTONS
+  TX_MSGS = [[0x50, 0], [0x1AA, 1], [0x2A4, 0]]
+
+  def _button_msg(self, buttons, main_button=0, bus=None):
+    values = {
+      "CRUISE_BUTTONS": buttons,
+      "ADAPTIVE_CRUISE_MAIN_BTN": main_button,
+    }
+    return self.packer.make_can_msg_safety("CRUISE_BUTTONS_ALT", self.PT_BUS if bus is None else bus, values)
 
 
 # TODO: Handle ICE and HEV configurations once we see cars that use the new messages
@@ -223,6 +247,14 @@ class TestHyundaiCanfdLKASteeringLongEV(hyundai_common.HyundaiLongitudinalBase, 
     self.assertTrue(self._tx(self._accel_msg(0, accel_value=0)))
     self.assertFalse(self._tx(self._accel_msg(0, accel_value=5.0)))
     self.assertFalse(self._tx(self._accel_msg(5.0, accel_value=0)))
+
+
+class TestHyundaiCanfdLKASteeringLongCCNC(TestHyundaiCanfdLKASteeringLongEV):
+  SAFETY_PARAM = HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.EV_GAS | HyundaiSafetyFlags.CCNC
+  TX_MSGS = TestHyundaiCanfdLKASteeringLongEV.TX_MSGS + [[0x38C, 1]]
+
+  def test_ccnc_adrv_message_allowed(self):
+    self.assertTrue(self._tx(self.packer.make_can_msg_safety("ADRV_0x38C", 1, {})))
 
 
 # Tests longitudinal for ICE, hybrid, EV cars with LFA steering
